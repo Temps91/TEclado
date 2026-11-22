@@ -3120,13 +3120,13 @@ MonoBehaviour:
   audioSource: {fileID: 1263449520}
   hitPoint: {fileID: 515444619}
   hitTolerance: 1.5
-  c4Sound: {fileID: 8300000, guid: bd8b26b907839184093c01b21b5b12d5, type: 3}
-  d4Sound: {fileID: 8300000, guid: d1b6b4380380f0149b4bf5cea12a784e, type: 3}
-  e4Sound: {fileID: 8300000, guid: 25d6baa3db457bb4da2f79fc7a3324ee, type: 3}
-  f4Sound: {fileID: 8300000, guid: c7ade1f982304b44fbee747bf226eb51, type: 3}
-  g4Sound: {fileID: 8300000, guid: 75d476a33ca588d40abfeb82ad891a12, type: 3}
-  a4Sound: {fileID: 8300000, guid: 49f892a45a15b9745b0d615e557f10d0, type: 3}
-  b4Sound: {fileID: 8300000, guid: 32c65ac8745845e4885d9199a0d08825, type: 3}
+  c4Sound: {fileID: 8300000, guid: 961dc09c78ce3d84999a70eb55524b2a, type: 3}
+  d4Sound: {fileID: 8300000, guid: 8baba4005a526624490e33a6452701d7, type: 3}
+  e4Sound: {fileID: 8300000, guid: 53fa3d255283fbc4aa44d08b81e2fb9c, type: 3}
+  f4Sound: {fileID: 8300000, guid: 41a784f9c4a98f646ba58505d8814e5e, type: 3}
+  g4Sound: {fileID: 8300000, guid: db8de573a6e7c354ea9dd4f3c381662c, type: 3}
+  a4Sound: {fileID: 8300000, guid: 788fd9142b660104eb62fd75e3988f8f, type: 3}
+  b4Sound: {fileID: 8300000, guid: b4cb9e9cb3ce0a241bb88c721eff4af1, type: 3}
   scoreText: {fileID: 517156309}
   comboText: {fileID: 1128492719}
   resultsSceneName: Results
@@ -3142,8 +3142,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 45d9cf7735fadc9418ac716a94160eeb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SongNoteReceiber
-  gameplayManager: {fileID: 1263449521}
-  endSongDelay: 1.5
   selectedSong: 0
   estrellitaSpeed: 1
   himnoSpeed: 1
@@ -3171,6 +3169,9 @@ MonoBehaviour:
   b4HitPoint: {fileID: 1256294521}
   noteTravelTime: 2
   startDelay: 2
+  endSongDelay: 1.5
+  resultsSceneName: Results
+  gameplayManager: {fileID: 1263449521}
   songNotes: []
 --- !u!4 &1263449523
 Transform:
