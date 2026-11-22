@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 public class SongGameplayManager : MonoBehaviour
 {
@@ -18,10 +19,12 @@ public class SongGameplayManager : MonoBehaviour
 
     [SerializeField] private Text scoreText;
     [SerializeField] private Text comboText;
+    [SerializeField] private string resultsSceneName = "Results";
 
     private int score = 0;
     private int combo = 0;
     private int multiplier = 1;
+    private bool songFinished = false;
 
     private void OnEnable()
     {
@@ -46,6 +49,8 @@ public class SongGameplayManager : MonoBehaviour
 
     private void OnPlayerNotePressed(string playerNote)
     {
+        if (PauseMenuController.IsPaused || songFinished) return;
+
         PlayNoteSound(playerNote);
 
         SongNoteObject[] activeNotes = FindObjectsByType<SongNoteObject>(FindObjectsSortMode.None);
@@ -78,10 +83,21 @@ public class SongGameplayManager : MonoBehaviour
 
     public void RegisterMiss()
     {
+        if (songFinished) return;
+
         combo = 0;
         multiplier = 1;
         score -= 10;
         UpdateUI();
+    }
+
+    public void FinishSong()
+    {
+        if (songFinished) return;
+        songFinished = true;
+
+        SongResultData.SaveScore(SongListManager.SelectedSongIndex, score);
+        SceneManager.LoadScene(resultsSceneName);
     }
 
     private void AddScore()

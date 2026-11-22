@@ -27,9 +27,9 @@ public class SongNoteObject : MonoBehaviour
 
     private void Update()
     {
-        if (!initialized || isHit) return;
+        if (!initialized || isHit || PauseMenuController.IsPaused) return;
 
-        double currentSongTime = AudioSettings.dspTime - songStartDspTime;
+        double currentSongTime = AudioSettings.dspTime - songStartDspTime - PauseMenuController.TotalPausedDspDuration;
         double spawnTime = targetSongTime - noteTravelTime;
         float progress = (float)((currentSongTime - spawnTime) / noteTravelTime);
 

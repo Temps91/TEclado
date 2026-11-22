@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class SongNoteReceiber : MonoBehaviour
 {
@@ -8,9 +9,9 @@ public class SongNoteReceiber : MonoBehaviour
     [Header("Velocidad de Canciones")]
     [SerializeField] private float estrellitaSpeed = 0.5f;
     [SerializeField] private float himnoSpeed = 1.0f;
-    [SerializeField] private float laLaLandSpeed = 1.25f;
+    [SerializeField] private float felizCumpleanosSpeed = 1.0f;
 
-    [Header("Configuracion General")]
+    [Header("Prefabs de Notas")]
     [SerializeField] private SongNoteObject c4Prefab;
     [SerializeField] private SongNoteObject d4Prefab;
     [SerializeField] private SongNoteObject e4Prefab;
@@ -19,20 +20,48 @@ public class SongNoteReceiber : MonoBehaviour
     [SerializeField] private SongNoteObject a4Prefab;
     [SerializeField] private SongNoteObject b4Prefab;
 
-    [SerializeField] private Transform noteSpawnPoint;
-    [SerializeField] private Transform noteHitPoint;
+    [Header("Spawn Points (Do - Si)")]
+    [SerializeField] private Transform c4SpawnPoint;
+    [SerializeField] private Transform d4SpawnPoint;
+    [SerializeField] private Transform e4SpawnPoint;
+    [SerializeField] private Transform f4SpawnPoint;
+    [SerializeField] private Transform g4SpawnPoint;
+    [SerializeField] private Transform a4SpawnPoint;
+    [SerializeField] private Transform b4SpawnPoint;
 
+    [Header("Hit Points (Do - Si)")]
+    [SerializeField] private Transform c4HitPoint;
+    [SerializeField] private Transform d4HitPoint;
+    [SerializeField] private Transform e4HitPoint;
+    [SerializeField] private Transform f4HitPoint;
+    [SerializeField] private Transform g4HitPoint;
+    [SerializeField] private Transform a4HitPoint;
+    [SerializeField] private Transform b4HitPoint;
+
+    [Header("Configuracion General")]
     [SerializeField] private float noteTravelTime = 2f;
     [SerializeField] private float startDelay = 2f;
+    [SerializeField] private float endSongDelay = 1.5f;
+    [SerializeField] private string resultsSceneName = "Results";
+    [SerializeField] private SongGameplayManager gameplayManager;
 
     [SerializeField] private List<SongNote> songNotes = new List<SongNote>();
 
     private int currentNoteIndex;
     private bool songStarted;
+    private bool finishingSong;
     private double songStartDspTime;
+    private float endTimer;
 
     private void Start()
     {
+        if (gameplayManager == null)
+        {
+            gameplayManager = FindFirstObjectByType<SongGameplayManager>();
+        }
+
+        selectedSong = SongListManager.SelectedSongIndex;
+
         if (selectedSong == 0)
         {
             LoadEstrellita();
@@ -43,7 +72,7 @@ public class SongNoteReceiber : MonoBehaviour
         }
         else
         {
-            LoadLaLaLand();
+            LoadFelizCumpleanos();
         }
 
         Invoke(nameof(StartSong), 1f);
@@ -111,24 +140,28 @@ public class SongNoteReceiber : MonoBehaviour
         }
     }
 
-    private void LoadLaLaLand()
+    private void LoadFelizCumpleanos()
     {
         songNotes.Clear();
         float t = 0f;
-        float step = laLaLandSpeed;
+        float step = felizCumpleanosSpeed;
 
         string[] notes = {
-            "D4", "E4", "F4", "A4", "G4",
-            "F4", "E4", "D4", "E4", "C4",
-            "D4", "E4", "F4", "A4", "G4",
-            "F4", "E4", "D4", "E4", "C4"
+            "G4", "G4", "A4", "G4", "C4", "B4",
+            "G4", "G4", "A4", "G4", "D4", "C4",
+            "G4", "G4", "G4", "E4", "C4", "B4", "A4",
+            "F4", "F4", "E4", "C4", "D4", "C4"
         };
 
         for (int i = 0; i < notes.Length; i++)
         {
             songNotes.Add(new SongNote(notes[i], t));
 
-            if (i == 4 || i == 9 || i == 14 || i == 19)
+            if (i == 0 || i == 6 || i == 12)
+            {
+                t += step * 0.5f;
+            }
+            else if (i == 5 || i == 11 || i == 18 || i == 24)
             {
                 t += step * 2f;
             }
@@ -141,7 +174,7 @@ public class SongNoteReceiber : MonoBehaviour
 
     private void StartSong()
     {
-        if (noteSpawnPoint == null || noteHitPoint == null) return;
+        if (!HasValidSpawnAndHitPoints()) return;
 
         currentNoteIndex = 0;
         songStartDspTime = AudioSettings.dspTime + startDelay;
@@ -150,9 +183,9 @@ public class SongNoteReceiber : MonoBehaviour
 
     private void Update()
     {
-        if (!songStarted || currentNoteIndex >= songNotes.Count) return;
+        if (!songStarted || PauseMenuController.IsPaused || finishingSong) return;
 
-        double currentTime = AudioSettings.dspTime - songStartDspTime;
+        double currentTime = AudioSettings.dspTime - songStartDspTime - PauseMenuController.TotalPausedDspDuration;
 
         while (currentNoteIndex < songNotes.Count)
         {
@@ -164,16 +197,44 @@ public class SongNoteReceiber : MonoBehaviour
             SpawnNote(nextNote);
             currentNoteIndex++;
         }
+
+        if (currentNoteIndex >= songNotes.Count && songNotes.Count > 0)
+        {
+            float lastNoteTime = songNotes[songNotes.Count - 1].time;
+            if (currentTime >= lastNoteTime + endSongDelay)
+            {
+                finishingSong = true;
+
+                if (gameplayManager != null)
+                {
+                    gameplayManager.FinishSong();
+                }
+                else
+                {
+                    SceneManager.LoadScene(resultsSceneName);
+                }
+            }
+        }
     }
 
     private void SpawnNote(SongNote songNote)
     {
         SongNoteObject prefab = GetNotePrefab(songNote.note);
+        Transform spawnPoint = GetSpawnPoint(songNote.note);
+        Transform hitPoint = GetHitPoint(songNote.note);
 
-        if (prefab == null) return;
+        if (prefab == null || spawnPoint == null || hitPoint == null) return;
 
-        SongNoteObject newNote = Instantiate(prefab, noteSpawnPoint.position, prefab.transform.rotation);
-        newNote.Initialize(songNote.note, noteHitPoint.position, songNote.time, songStartDspTime, noteTravelTime);
+        SongNoteObject newNote = Instantiate(prefab, spawnPoint.position, prefab.transform.rotation);
+        newNote.Initialize(songNote.note, hitPoint.position, songNote.time, songStartDspTime, noteTravelTime);
+    }
+
+    private bool HasValidSpawnAndHitPoints()
+    {
+        return c4SpawnPoint != null && d4SpawnPoint != null && e4SpawnPoint != null &&
+               f4SpawnPoint != null && g4SpawnPoint != null && a4SpawnPoint != null && b4SpawnPoint != null &&
+               c4HitPoint != null && d4HitPoint != null && e4HitPoint != null &&
+               f4HitPoint != null && g4HitPoint != null && a4HitPoint != null && b4HitPoint != null;
     }
 
     private SongNoteObject GetNotePrefab(string note)
@@ -187,6 +248,36 @@ public class SongNoteReceiber : MonoBehaviour
             case "G4": return g4Prefab;
             case "A4": return a4Prefab;
             case "B4": return b4Prefab;
+        }
+        return null;
+    }
+
+    private Transform GetSpawnPoint(string note)
+    {
+        switch (note)
+        {
+            case "C4": return c4SpawnPoint;
+            case "D4": return d4SpawnPoint;
+            case "E4": return e4SpawnPoint;
+            case "F4": return f4SpawnPoint;
+            case "G4": return g4SpawnPoint;
+            case "A4": return a4SpawnPoint;
+            case "B4": return b4SpawnPoint;
+        }
+        return null;
+    }
+
+    private Transform GetHitPoint(string note)
+    {
+        switch (note)
+        {
+            case "C4": return c4HitPoint;
+            case "D4": return d4HitPoint;
+            case "E4": return e4HitPoint;
+            case "F4": return f4HitPoint;
+            case "G4": return g4HitPoint;
+            case "A4": return a4HitPoint;
+            case "B4": return b4HitPoint;
         }
         return null;
     }
